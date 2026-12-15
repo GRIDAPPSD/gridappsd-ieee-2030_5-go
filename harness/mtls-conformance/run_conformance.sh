@@ -45,6 +45,10 @@
 #   ADMIN_ADDR         bridge admin UI host:port (default 127.0.0.1:8444)
 #   OUT_DIR            artifact output directory (default: <repo>/artifacts/outputs)
 #   CERT_DIR           bridge cert material dir (default: fresh mktemp dir)
+#   REGISTRATION_PIN   fleet-wide IEEE 2030.5 registration PIN handed to the
+#                      bridge (default 123455, a valid section 6.3.5 PIN);
+#                      empty is refused
+#   BRIDGE_BIN         prebuilt bridge binary to run instead of building one
 #
 set -euo pipefail
 
@@ -57,18 +61,28 @@ FEEDER_MRID="${FEEDER_MRID:-510950FB-0686-4956-8A2A-636C049FAB3F}"
 SEP2_ADDR="${SEP2_ADDR:-127.0.0.1:8443}"
 ADMIN_ADDR="${ADMIN_ADDR:-127.0.0.1:8444}"
 OUT_DIR="${OUT_DIR:-${SCRIPT_DIR}/../../artifacts/outputs}"
+BRIDGE_BIN="${BRIDGE_BIN:-}"
+
+# The bridge refuses to boot when a discovered device has no registration
+# PIN, so the harness always supplies a fleet-wide one. The value is
+# validated by the bridge itself (range and check digit), not here.
+REGISTRATION_PIN="${REGISTRATION_PIN-123455}"
+
+# A caller's per-device PIN file would take part in PIN resolution and
+# change what this run proves; the fleet-wide PIN is the only source.
+unset SEP2_REGISTRATION_PIN_FILE
 
 # Cert material dir. A fresh dir forces the bridge to dev-mint a CA plus a
 # device cert per discovered device: exactly the "generated" material this
 # harness proves interoperates. Kept out of the repo and removed on exit.
-CERT_DIR="${CERT_DIR:-$(mktemp -d /tmp/gago093-certs.XXXXXX)}"
+CERT_DIR="${CERT_DIR:-$(mktemp -d "${TMPDIR:-/tmp}/gago093-certs.XXXXXX")}"
 
 # Admin Bearer token: generated per run, never committed, never logged in
 # full. The bridge scrubs it from its own env after reading it.
 ADMIN_KEY="$(openssl rand -hex 16)"
 
 # Scratch dir for client cert material and captured transcripts.
-WORK_DIR="$(mktemp -d /tmp/gago093-work.XXXXXX)"
+WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/gago093-work.XXXXXX")"
 
 BRIDGE_PID=""
 BRIDGE_LOG="${WORK_DIR}/bridge.log"
@@ -118,6 +132,9 @@ die() {
 preflight() {
 	printf '== preflight ==\n' >&2
 
+	[ -n "${REGISTRATION_PIN}" ] \
+		|| die "REGISTRATION_PIN is empty; the bridge cannot register devices without a PIN"
+
 	# Broker reachable.
 	local host port
 	host="${STOMP_ADDR%%:*}"
@@ -145,8 +162,12 @@ preflight() {
 
 start_bridge() {
 	printf '== build + start bridge ==\n' >&2
-	(cd "${BRIDGE_REPO}" && GOPRIVATE='github.com/GRIDAPPSD/*' go build -o "${WORK_DIR}/bridge" ./cmd/bridge) \
-		|| die "bridge build failed"
+	local bridge_bin="${BRIDGE_BIN}"
+	if [ -z "${bridge_bin}" ]; then
+		bridge_bin="${WORK_DIR}/bridge"
+		(cd "${BRIDGE_REPO}" && GOPRIVATE='github.com/GRIDAPPSD/*' go build -o "${bridge_bin}" ./cmd/bridge) \
+			|| die "bridge build failed"
+	fi
 
 	# Dev stack broker is plaintext; feeder is Southern; admin UI on.
 	SEP2_STOMP_ADDR="${STOMP_ADDR}" \
@@ -155,9 +176,10 @@ start_bridge() {
 	SEP2_SERVER_ADDR="${SEP2_ADDR}" \
 	SEP2_SERVER_CERT_DIR="${CERT_DIR}" \
 	SEP2_DEVICE_CERT_MODE=dev-mint \
+	SEP2_REGISTRATION_PIN="${REGISTRATION_PIN}" \
 	SEP2_ADMIN_UI_ADDR="${ADMIN_ADDR}" \
 	SEP2_ADMIN_UI_KEY="${ADMIN_KEY}" \
-		"${WORK_DIR}/bridge" > "${BRIDGE_LOG}" 2>&1 &
+		"${bridge_bin}" > "${BRIDGE_LOG}" 2>&1 &
 	BRIDGE_PID=$!
 
 	# Wait for readiness: admin /api/health reporting a populated registry.
