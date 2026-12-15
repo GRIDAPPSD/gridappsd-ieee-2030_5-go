@@ -44,7 +44,8 @@
 #   SEP2_ADDR          bridge mTLS listener host:port (default 127.0.0.1:8443)
 #   ADMIN_ADDR         bridge admin UI host:port (default 127.0.0.1:8444)
 #   OUT_DIR            artifact output directory (default: <repo>/artifacts/outputs)
-#   CERT_DIR           bridge cert material dir (default: fresh mktemp dir)
+#   CERT_DIR           bridge cert material dir (default: fresh mktemp dir,
+#                      removed on exit; one you supply is kept)
 #   REGISTRATION_PIN   fleet-wide IEEE 2030.5 registration PIN handed to the
 #                      bridge (default 123455, a valid section 6.3.5 PIN);
 #                      empty is refused
@@ -55,6 +56,8 @@ set -euo pipefail
 # --- configuration ---------------------------------------------------------
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/lib/registration-pin.sh
+. "${SCRIPT_DIR}/../../scripts/lib/registration-pin.sh"
 BRIDGE_REPO="${BRIDGE_REPO:-$(cd "${SCRIPT_DIR}/../.." && pwd)}"
 STOMP_ADDR="${STOMP_ADDR:-127.0.0.1:61613}"
 FEEDER_MRID="${FEEDER_MRID:-510950FB-0686-4956-8A2A-636C049FAB3F}"
@@ -75,7 +78,11 @@ unset SEP2_REGISTRATION_PIN_FILE
 # Cert material dir. A fresh dir forces the bridge to dev-mint a CA plus a
 # device cert per discovered device: exactly the "generated" material this
 # harness proves interoperates. Kept out of the repo and removed on exit.
-CERT_DIR="${CERT_DIR:-$(mktemp -d "${TMPDIR:-/tmp}/gago093-certs.XXXXXX")}"
+OWN_CERT_DIR=""
+if [ -z "${CERT_DIR:-}" ]; then
+	CERT_DIR="$(mktemp -d "${TMPDIR:-/tmp}/gago093-certs.XXXXXX")"
+	OWN_CERT_DIR="${CERT_DIR}"
+fi
 
 # Admin Bearer token: generated per run, never committed, never logged in
 # full. The bridge scrubs it from its own env after reading it.
@@ -117,8 +124,9 @@ cleanup() {
 	if [ -f "${BRIDGE_LOG}" ]; then
 		cp "${BRIDGE_LOG}" "${TS_BRIDGE}" 2>/dev/null || true
 	fi
-	# Cert material and private keys are secret; never leave them behind.
-	rm -rf "${CERT_DIR}" "${WORK_DIR}" 2>/dev/null || true
+	# Cert material and private keys are secret; never leave behind a dir this
+	# script made. A caller-supplied CERT_DIR is the caller's to keep.
+	rm -rf ${OWN_CERT_DIR:+"${OWN_CERT_DIR}"} "${WORK_DIR}" 2>/dev/null || true
 }
 trap cleanup EXIT INT TERM
 
@@ -169,6 +177,8 @@ start_bridge() {
 			|| die "bridge build failed"
 	fi
 
+	hand_pin_to_bridge "${REGISTRATION_PIN}"
+
 	# Dev stack broker is plaintext; feeder is Southern; admin UI on.
 	SEP2_STOMP_ADDR="${STOMP_ADDR}" \
 	SEP2_STOMP_ALLOW_PLAINTEXT=true \
@@ -176,7 +186,6 @@ start_bridge() {
 	SEP2_SERVER_ADDR="${SEP2_ADDR}" \
 	SEP2_SERVER_CERT_DIR="${CERT_DIR}" \
 	SEP2_DEVICE_CERT_MODE=dev-mint \
-	SEP2_REGISTRATION_PIN="${REGISTRATION_PIN}" \
 	SEP2_ADMIN_UI_ADDR="${ADMIN_ADDR}" \
 	SEP2_ADMIN_UI_KEY="${ADMIN_KEY}" \
 		"${bridge_bin}" > "${BRIDGE_LOG}" 2>&1 &
