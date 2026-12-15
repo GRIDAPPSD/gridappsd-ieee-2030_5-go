@@ -673,6 +673,11 @@ func loadConfig(args []string) (config, error) {
 	if err := fs.Parse(args); err != nil {
 		return config{}, fmt.Errorf("parse flags: %w", err)
 	}
+	// "-flag false" sets a bool flag true and leaves "false" positional,
+	// which would silently enable a permissive switch; refuse instead.
+	if fs.NArg() > 0 {
+		return config{}, fmt.Errorf("unexpected argument %q: boolean flags take the -flag=value form (for example -flag=false), not a separate word", fs.Arg(0))
+	}
 	cfg.SEP2ServerCertHosts = splitList(serverCertHostsFlag)
 
 	// -version is a pure query flag: return before resolveCred's env
