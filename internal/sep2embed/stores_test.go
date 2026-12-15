@@ -1,10 +1,15 @@
 package sep2embed
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"log"
+	"os"
+	"strings"
 	"testing"
 
+	"github.com/GRIDAPPSD/gridappsd-ieee-2030_5-go/internal/registry"
 	"github.com/GRIDAPPSD/ieee-2030_5-core-go/pkg/sep2"
 	"github.com/GRIDAPPSD/ieee-2030_5-server-go/pkg/store"
 )
@@ -44,5 +49,46 @@ func TestNewStoresWiresReadingHierarchyAndProgramWriteOwner(t *testing.T) {
 	}
 	if _, err := st.ReadingTypes.Get(ctx, "u2", "m1"); !errors.Is(err, store.ErrNotFound) {
 		t.Errorf("ReadingType read under another usage point: err = %v, want ErrNotFound", err)
+	}
+}
+
+// An absent store makes the assembly log a warning and degrade quietly: a nil
+// DERControlLifecycles or FlowReservationResponseLifecycles makes an answered
+// flow reservation cancel answer 500, a nil CommitmentLedger refuses every
+// grant check, and a nil EndDeviceManagers is refused on every read of it.
+// Not parallel: it captures the process log.
+func TestNewEmbedBuildsRouterWithoutAbsentStoreWarnings(t *testing.T) {
+	var buf bytes.Buffer
+	log.SetOutput(&buf)
+	t.Cleanup(func() { log.SetOutput(os.Stderr) })
+
+	e, err := New(context.Background(), Config{
+		Addr:                   "127.0.0.1:0",
+		CertDir:                t.TempDir(),
+		ResolveRegistrationPIN: testResolvePIN,
+	}, registry.New())
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+
+	st := e.Stores()
+	fields := []struct {
+		name string
+		set  bool
+	}{
+		{"EndDeviceManagers", st.EndDeviceManagers != nil},
+		{"DERControlLifecycles", st.DERControlLifecycles != nil},
+		{"FlowReservationResponseLifecycles", st.FlowReservationResponseLifecycles != nil},
+		{"CommitmentLedger", st.CommitmentLedger != nil},
+	}
+	for _, f := range fields {
+		if !f.set {
+			t.Errorf("Stores.%s is nil", f.name)
+		}
+	}
+	for _, line := range strings.Split(buf.String(), "\n") {
+		if strings.Contains(line, "is not wired") || strings.Contains(line, "store is absent") {
+			t.Errorf("startup warned about an absent store: %s", line)
+		}
 	}
 }
