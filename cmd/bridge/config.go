@@ -673,6 +673,13 @@ func loadConfig(args []string) (config, error) {
 	if err := fs.Parse(args); err != nil {
 		return config{}, fmt.Errorf("parse flags: %w", err)
 	}
+	// "-flag false" sets a bool flag true and leaves "false" positional,
+	// which would silently enable a permissive switch; refuse instead.
+	// The word itself is never echoed: it may be a secret typed after
+	// "-flag=" with a stray space.
+	if fs.NArg() > 0 {
+		return config{}, strayArgError(fs, args, fs.NArg())
+	}
 	cfg.SEP2ServerCertHosts = splitList(serverCertHostsFlag)
 
 	// -version is a pure query flag: return before resolveCred's env
@@ -1546,4 +1553,23 @@ func splitList(v string) []string {
 // empty for this field.
 func getenvList(key string) []string {
 	return splitList(os.Getenv(key))
+}
+
+// strayArgError describes a leftover argument by position and, when the
+// preceding argument is a registered flag, by that flag's name, never by
+// its value. The preceding argument is named only after fs.Lookup
+// confirms it: a flag value may itself start with "-" and be a secret.
+// The flag package stops at the first non-flag, so the stray word sits at
+// index len(args)-nArg.
+func strayArgError(fs *flag.FlagSet, args []string, nArg int) error {
+	idx := len(args) - nArg
+	where := fmt.Sprintf("position %d", idx+1)
+	if idx > 0 {
+		prev := strings.TrimLeft(args[idx-1], "-")
+		name, _, _ := strings.Cut(prev, "=")
+		if strings.HasPrefix(args[idx-1], "-") && fs.Lookup(name) != nil {
+			where += fmt.Sprintf(" after -%s", name)
+		}
+	}
+	return fmt.Errorf("unexpected argument at %s: arguments must be -flag or -flag=value; a stray word is often a boolean flag's value written as a separate word (use -flag=false, not -flag false)", where)
 }
