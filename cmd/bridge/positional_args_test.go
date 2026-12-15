@@ -108,3 +108,25 @@ func TestLoadConfigBoolEqualsFalseDisablesSwitch(t *testing.T) {
 		})
 	}
 }
+
+// A secret flag's value may itself start with "-"; the stray word that
+// follows must not make the refusal echo that value as a "flag" name.
+func TestLoadConfigRefusalDoesNotEchoDashLeadingValue(t *testing.T) {
+	const secret = "-Sup3rSecretKey99"
+	for _, flagName := range []string{"-admin-ui-key", "-stomp-password", "-sep2-registration-pin"} {
+		t.Run(flagName, func(t *testing.T) {
+			clearSwitchEnv(t)
+			_, err := loadConfig([]string{flagName, secret, "extra"})
+			if err == nil {
+				t.Fatalf("loadConfig(%q, secret, extra) returned nil error", flagName)
+			}
+			msg := err.Error()
+			if strings.Contains(msg, secret) {
+				t.Errorf("error %q echoes the flag value", msg)
+			}
+			if !strings.Contains(msg, "position 3") {
+				t.Errorf("error %q does not name position 3", msg)
+			}
+		})
+	}
+}
