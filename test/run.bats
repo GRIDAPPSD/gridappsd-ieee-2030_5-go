@@ -17,11 +17,12 @@ setup() {
   printf 'KEY=%s\n' "${SEP2_ADMIN_UI_KEY-unset}"
   printf 'KEYLEN=%s\n' "${#SEP2_ADMIN_UI_KEY}"
   printf 'SIM=%s\n' "${SEP2_SIMULATION_ID-unset}"
+  printf 'PIN=%s\n' "${SEP2_REGISTRATION_PIN-unset}"
 } >"$STUB_OUT"
 STUB
   chmod +x "$stub"
   export STUB_OUT="$work/out"
-  unset SEP2_ADMIN_UI_KEY SEP2_SIMULATION_ID ADMIN_UI_KEY_FILE
+  unset SEP2_ADMIN_UI_KEY SEP2_SIMULATION_ID ADMIN_UI_KEY_FILE SEP2_REGISTRATION_PIN
   goodkey="0123456789abcdef-key"
 }
 
@@ -41,8 +42,21 @@ mk() {
   SEP2_ADMIN_UI_KEY="$goodkey" run mk SEP2_SERVER_ADDR=127.0.0.1:1 ADMIN_UI_ADDR=127.0.0.1:2 \
     SEP2_SERVER_CERT_DIR=/some/dir FEEDER_MRID=_ABC REGISTRATION_PIN=123455 STOMP_ALLOW_PLAINTEXT=false
   [ "$status" -eq 0 ]
-  /usr/bin/grep -qF 'ARGS: [-sep2-server-addr] [127.0.0.1:1] [-admin-ui-addr] [127.0.0.1:2] [-sep2-server-cert-dir] [/some/dir] [-feeder-mrid] [_ABC] [-sep2-registration-pin] [123455]' "$STUB_OUT"
-  [ "$(/usr/bin/grep -c 'stomp-allow-plaintext' "$STUB_OUT")" -eq 0 ]
+  /usr/bin/grep -qF 'ARGS: [-sep2-server-addr] [127.0.0.1:1] [-admin-ui-addr] [127.0.0.1:2] [-sep2-server-cert-dir] [/some/dir] [-feeder-mrid] [_ABC]' "$STUB_OUT"
+  [ "$(/usr/bin/grep -c 'stomp-allow-plaintext\|registration-pin' "$STUB_OUT")" -eq 0 ]
+}
+
+@test "REGISTRATION_PIN reaches the binary through its environment, never argv" {
+  SEP2_ADMIN_UI_KEY="$goodkey" run mk REGISTRATION_PIN=123455
+  [ "$status" -eq 0 ]
+  /usr/bin/grep -qx 'PIN=123455' "$STUB_OUT"
+  [ "$(/usr/bin/grep -c '123455\|registration-pin' <(/usr/bin/grep '^ARG' "$STUB_OUT"))" -eq 0 ]
+}
+
+@test "an empty REGISTRATION_PIN hands the binary no PIN" {
+  SEP2_ADMIN_UI_KEY="$goodkey" run mk REGISTRATION_PIN=
+  [ "$status" -eq 0 ]
+  /usr/bin/grep -qx 'PIN=unset' "$STUB_OUT"
 }
 
 @test "key file is read and its trailing newline dropped" {
