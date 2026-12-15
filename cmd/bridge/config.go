@@ -675,8 +675,10 @@ func loadConfig(args []string) (config, error) {
 	}
 	// "-flag false" sets a bool flag true and leaves "false" positional,
 	// which would silently enable a permissive switch; refuse instead.
+	// The word itself is never echoed: it may be a secret typed after
+	// "-flag=" with a stray space.
 	if fs.NArg() > 0 {
-		return config{}, fmt.Errorf("unexpected argument %q: boolean flags take the -flag=value form (for example -flag=false), not a separate word", fs.Arg(0))
+		return config{}, strayArgError(args, fs.NArg())
 	}
 	cfg.SEP2ServerCertHosts = splitList(serverCertHostsFlag)
 
@@ -1551,4 +1553,18 @@ func splitList(v string) []string {
 // empty for this field.
 func getenvList(key string) []string {
 	return splitList(os.Getenv(key))
+}
+
+// strayArgError describes a leftover argument by position and, when the
+// preceding argument is a flag, by that flag's name, never by its value.
+// The flag package stops at the first non-flag, so the stray word sits at
+// index len(args)-nArg.
+func strayArgError(args []string, nArg int) error {
+	idx := len(args) - nArg
+	where := fmt.Sprintf("position %d", idx+1)
+	if idx > 0 && strings.HasPrefix(args[idx-1], "-") {
+		name, _, _ := strings.Cut(args[idx-1], "=")
+		where += fmt.Sprintf(" after %s", name)
+	}
+	return fmt.Errorf("unexpected argument at %s: arguments must be -flag or -flag=value; a stray word is often a boolean flag's value written as a separate word (use -flag=false, not -flag false)", where)
 }
