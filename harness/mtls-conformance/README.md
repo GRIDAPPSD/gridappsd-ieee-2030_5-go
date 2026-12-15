@@ -66,8 +66,16 @@ assertions FAILED, 2 = BLOCKED (platform not reachable, or a port already
 in use).
 
 Environment overrides (`STOMP_ADDR`, `FEEDER_MRID`, `SEP2_ADDR`,
-`ADMIN_ADDR`, `OUT_DIR`, `CERT_DIR`) are documented at the top of the script;
-the defaults (other than `OUT_DIR`) target the live Southern dev stack.
+`ADMIN_ADDR`, `OUT_DIR`, `CERT_DIR`, `REGISTRATION_PIN`, `BRIDGE_BIN`) are
+documented at the top of the script; the defaults (other than `OUT_DIR`)
+target the live Southern dev stack.
+
+The bridge refuses to boot when a discovered device has no registration PIN,
+so the script hands it a fleet-wide PIN through `SEP2_REGISTRATION_PIN`
+(environment only, never the command line). The default is `123455`; set
+`REGISTRATION_PIN` to use another valid PIN, and an empty value exits 2. A
+caller's `SEP2_REGISTRATION_PIN_FILE` is unset for the run. Use `SEP2_ADDR`
+and `ADMIN_ADDR` to run on alternate ports.
 
 ## Cert material and secrets
 
