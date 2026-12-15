@@ -2,6 +2,7 @@ package sep2embed
 
 import (
 	"github.com/GRIDAPPSD/ieee-2030_5-core-go/pkg/sep2"
+	"github.com/GRIDAPPSD/ieee-2030_5-server-go/pkg/sep2server"
 	"github.com/GRIDAPPSD/ieee-2030_5-server-go/pkg/sep2srv/assembly"
 	"github.com/GRIDAPPSD/ieee-2030_5-server-go/pkg/store/memory"
 )
@@ -17,6 +18,12 @@ import (
 // comment on assembly.Stores).
 func newStores() *assembly.Stores {
 	return &assembly.Stores{
+		// The admin plane refuses a set without a program write owner, and the
+		// owner type lives in a server-internal package, so the only way to
+		// obtain one is from the server's own baseline set. Both planes share
+		// this one instance so they take one lock.
+		DERWrites: sep2server.NewStores().DERWrites,
+
 		EndDevices: memory.NewEndDeviceStore(),
 
 		// Allocates the opaque URL index that addresses each EndDevice
@@ -59,7 +66,8 @@ func newStores() *assembly.Stores {
 		UsagePoints:   memory.NewStore[sep2.UsagePoint](),
 		MeterReadings: memory.NewScopedStore[sep2.MeterReading](),
 		Readings:      memory.NewScopedStore[sep2.Reading](),
-		ReadingTypes:  memory.NewStore[sep2.ReadingType](),
+		ReadingSets:   memory.NewScopedStore[sep2.ReadingSet](),
+		ReadingTypes:  memory.NewScopedStore[sep2.ReadingType](),
 
 		Configurations:           memory.NewScopedStore[sep2.Configuration](),
 		DeviceStatuses:           memory.NewScopedStore[sep2.DeviceStatus](),
