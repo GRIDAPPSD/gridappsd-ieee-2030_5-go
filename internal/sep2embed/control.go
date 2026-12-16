@@ -465,9 +465,8 @@ func prepareControl(ctx context.Context, stores *assembly.Stores, reg *registry.
 	if policy.Control.Duration == 0 {
 		return preparedControl{}, 0, nil, fmt.Errorf("%w: set -sep2-control-duration to at least 1 second", ErrDERControlDurationUnset)
 	}
-	if !sep2config.RandomizeDurationInRange(policy.Control.RandomizeDuration) {
-		return preparedControl{}, 0, nil, fmt.Errorf("%w: policy.Control.RandomizeDuration %d, bound is -%d to %d seconds",
-			ErrDERControlRandomizeDurationOutOfRange, policy.Control.RandomizeDuration, sep2config.MaxRandomizeSeconds, sep2config.MaxRandomizeSeconds)
+	if err := checkRandomizeDuration(policy.Control.RandomizeDuration); err != nil {
+		return preparedControl{}, 0, nil, err
 	}
 
 	entry, base, err := resolveControlDelta(reg, delta)
@@ -608,13 +607,23 @@ func prepareControl(ctx context.Context, stores *assembly.Stores, reg *registry.
 	return preparedControl{edevID: edevID, scope: scope, id: controlID, control: control, issuedAt: wallUnix}, ControlIssued, stored, nil
 }
 
+// checkRandomizeDuration is the single owner of whether a policy
+// RandomizeDuration is acceptable. The int16 terms are implied by the 3600
+// bound; they exist so the narrowing below can never wrap.
+func checkRandomizeDuration(v int32) error {
+	if v < math.MinInt16 || v > math.MaxInt16 || !sep2config.RandomizeDurationInRange(v) {
+		return fmt.Errorf("%w: policy.Control.RandomizeDuration %d, bound is -%d to %d seconds",
+			ErrDERControlRandomizeDurationOutOfRange, v, sep2config.MaxRandomizeSeconds, sep2config.MaxRandomizeSeconds)
+	}
+	return nil
+}
+
 // narrowRandomizeDuration converts a policy value to the wire type. It
 // refuses rather than clamps, and checks at the conversion itself so a caller
 // that skips prepareControl's own check cannot wrap into an int16.
 func narrowRandomizeDuration(v int32) (sep2.OneHourRange, error) {
-	if v < math.MinInt16 || v > math.MaxInt16 || !sep2config.RandomizeDurationInRange(v) {
-		return 0, fmt.Errorf("%w: policy.Control.RandomizeDuration %d, bound is -%d to %d seconds",
-			ErrDERControlRandomizeDurationOutOfRange, v, sep2config.MaxRandomizeSeconds, sep2config.MaxRandomizeSeconds)
+	if err := checkRandomizeDuration(v); err != nil {
+		return 0, err
 	}
 	return sep2.OneHourRange(v), nil
 }

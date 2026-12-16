@@ -3,6 +3,7 @@ package sep2embed
 import (
 	"errors"
 	"math"
+	"strings"
 	"testing"
 
 	"github.com/GRIDAPPSD/ieee-2030_5-core-go/pkg/sep2"
@@ -50,5 +51,32 @@ func TestNarrowRandomizeDuration(t *testing.T) {
 				t.Errorf("narrowRandomizeDuration(%d) = %d, want %d", tc.in, got, tc.want)
 			}
 		})
+	}
+}
+
+// TestCheckRandomizeDuration pins the shared check on its own, so removing the
+// range test from it fails here and not only through a caller.
+func TestCheckRandomizeDuration(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		in      int32
+		wantErr bool
+	}{
+		{0, false},
+		{3600, false},
+		{-3600, false},
+		{3601, true},
+		{-3601, true},
+		{math.MaxInt32, true},
+		{math.MinInt32, true},
+	} {
+		err := checkRandomizeDuration(tc.in)
+		if got := errors.Is(err, ErrDERControlRandomizeDurationOutOfRange); got != tc.wantErr {
+			t.Errorf("checkRandomizeDuration(%d) = %v, want out-of-range=%t", tc.in, err, tc.wantErr)
+		}
+		if tc.wantErr && err != nil && !strings.Contains(err.Error(), "bound is -3600 to 3600 seconds") {
+			t.Errorf("checkRandomizeDuration(%d) message %q lacks the bound", tc.in, err)
+		}
 	}
 }
