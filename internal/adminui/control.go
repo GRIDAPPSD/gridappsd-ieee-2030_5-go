@@ -330,8 +330,8 @@ func (s *Server) handleControlSend(w http.ResponseWriter, r *http.Request) {
 
 	// The route takes no credential, so this line is the only record of who
 	// sent the control.
-	log.Printf("adminui: watts control accepted from %s: device=%s watts=%d duration=%ds id=%s",
-		logEsc(remoteFrom(r.Context())), logEsc(req.MRID), watts, seconds, logEsc(id))
+	log.Printf("adminui: watts control accepted from %s: device=%s watts=%s duration=%ss id=%s",
+		logEsc(remoteFrom(r.Context())), logEsc(req.MRID), logEsc(watts), logEsc(seconds), logEsc(id))
 
 	st, serr := s.controlStatus(r.Context(), *rec, nil)
 	if serr != nil {
@@ -835,7 +835,7 @@ func (s *Server) handleControlAll(w http.ResponseWriter, r *http.Request) {
 
 	// The route takes no credential, so this line is the only record of who
 	// sent the controls.
-	log.Printf("adminui: watts control accepted from %s: device=all devices=%d ok=%d watts=%d duration=%ds ids=%s",
-		logEsc(remoteFrom(r.Context())), out.Total, out.Succeeded, watts, seconds, logEsc(ids.String()))
+	log.Printf("adminui: watts control accepted from %s: device=all devices=%d ok=%d watts=%s duration=%ss ids=%s",
+		logEsc(remoteFrom(r.Context())), out.Total, out.Succeeded, logEsc(watts), logEsc(seconds), logEsc(ids.String()))
 	writeJSON(w, http.StatusOK, out)
 }

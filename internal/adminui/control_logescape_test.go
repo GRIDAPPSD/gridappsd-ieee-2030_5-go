@@ -149,3 +149,21 @@ func TestControlAllLogLinesEscapeDeviceMRIDs(t *testing.T) {
 		})
 	}
 }
+
+// Not parallel: it swaps the process-wide log writer.
+func TestControlLogLinesKeepNumbersAsDecimalText(t *testing.T) {
+	buf := captureLog(t)
+	h := allHarness(t, "_a")
+	buf.Reset()
+	postAllFrom(t, h.s.Handler(), "127.0.0.1:40000", "application/json", `{"watts":10,"durationSeconds":90}`, "localhost")
+	if out := buf.String(); !strings.Contains(out, "ok=1 watts=10 duration=90s ids=_a=") {
+		t.Errorf("all-devices line = %q, want decimal watts and seconds", out)
+	}
+
+	h = newCtlHarness(t, Config{})
+	buf.Reset()
+	h.send(t, `{"mrid":"_bat-1","watts":-2000,"durationSeconds":120}`)
+	if out := buf.String(); !strings.Contains(out, "device=_bat-1 watts=-2000 duration=120s id=") {
+		t.Errorf("single line = %q, want decimal watts and seconds", out)
+	}
+}
