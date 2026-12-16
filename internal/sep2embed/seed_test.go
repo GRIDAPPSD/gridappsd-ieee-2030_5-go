@@ -874,7 +874,7 @@ func TestSeedStoresCreatesFSAAndLinkPerDevice(t *testing.T) {
 // where a bare nil comparison cannot.
 //
 // This is not reachable through seedStores/newStores today, because
-// newStores always assigns a real FSA store (stores.go:54); the test
+// newStores takes its FSA store from sep2server.NewStores; the test
 // constructs the absent case directly rather than reshaping newStores to
 // produce it.
 func TestSeedFSASkipsOnTypedNilFSAsStore(t *testing.T) {

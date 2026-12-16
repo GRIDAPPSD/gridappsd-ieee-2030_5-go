@@ -3,7 +3,6 @@ package sep2embed
 import (
 	"bytes"
 	"crypto/x509"
-	"log"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -65,9 +64,7 @@ func TestWarnMissingServerHostsNamesWhatTheExistingLeafLacks(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	var buf bytes.Buffer
-	log.SetOutput(&buf)
-	t.Cleanup(func() { log.SetOutput(os.Stderr) })
+	buf := captureLog(t)
 
 	if _, _, _, err := ensureServerIdentity(dir, DeviceCertModeDevMint, "192.168.1.9"); err != nil {
 		t.Fatal(err)
@@ -89,7 +86,7 @@ func TestWarnMissingServerHostsNamesWhatTheExistingLeafLacks(t *testing.T) {
 	buf.Reset()
 	warnMissingServerHosts(certFile, []string{"localhost", "127.0.0.1"})
 	warnMissingServerHosts(certFile, nil)
-	if buf.Len() != 0 {
+	if buf.String() != "" {
 		t.Errorf("warned although the leaf names every requested host: %q", buf.String())
 	}
 }
