@@ -607,13 +607,18 @@ func prepareControl(ctx context.Context, stores *assembly.Stores, reg *registry.
 	return preparedControl{edevID: edevID, scope: scope, id: controlID, control: control, issuedAt: wallUnix}, ControlIssued, stored, nil
 }
 
-// checkRandomizeDuration is the single owner of whether a policy
-// RandomizeDuration is acceptable. The int16 terms are implied by the 3600
-// bound; they exist so the narrowing below can never wrap.
+// errRandomizeDurationOutOfRange is the single owner of the out-of-range
+// error text.
+func errRandomizeDurationOutOfRange(v int32) error {
+	return fmt.Errorf("%w: policy.Control.RandomizeDuration %d, bound is -%d to %d seconds",
+		ErrDERControlRandomizeDurationOutOfRange, v, sep2config.MaxRandomizeSeconds, sep2config.MaxRandomizeSeconds)
+}
+
+// checkRandomizeDuration reports whether a policy RandomizeDuration is
+// acceptable.
 func checkRandomizeDuration(v int32) error {
-	if v < math.MinInt16 || v > math.MaxInt16 || !sep2config.RandomizeDurationInRange(v) {
-		return fmt.Errorf("%w: policy.Control.RandomizeDuration %d, bound is -%d to %d seconds",
-			ErrDERControlRandomizeDurationOutOfRange, v, sep2config.MaxRandomizeSeconds, sep2config.MaxRandomizeSeconds)
+	if !sep2config.RandomizeDurationInRange(v) {
+		return errRandomizeDurationOutOfRange(v)
 	}
 	return nil
 }
@@ -624,6 +629,10 @@ func checkRandomizeDuration(v int32) error {
 func narrowRandomizeDuration(v int32) (sep2.OneHourRange, error) {
 	if err := checkRandomizeDuration(v); err != nil {
 		return 0, err
+	}
+	// Inline so code scanning sees the guard at the conversion.
+	if v < math.MinInt16 || v > math.MaxInt16 {
+		return 0, errRandomizeDurationOutOfRange(v)
 	}
 	return sep2.OneHourRange(v), nil
 }
