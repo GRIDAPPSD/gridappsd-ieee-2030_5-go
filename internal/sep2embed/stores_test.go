@@ -1,7 +1,6 @@
 package sep2embed
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"log"
@@ -22,6 +21,10 @@ func TestNewStoresWiresReadingHierarchyAndProgramWriteOwner(t *testing.T) {
 
 	if st.DERWrites == nil {
 		t.Fatal("DERWrites is nil: the admin plane refuses the set and the program write routes are unmounted")
+	}
+
+	if st.ReadingSets == nil {
+		t.Fatal("ReadingSets is nil: the reading-set routes answer 500")
 	}
 
 	set := sep2.ReadingSet{}
@@ -54,12 +57,14 @@ func TestNewStoresWiresReadingHierarchyAndProgramWriteOwner(t *testing.T) {
 
 // An absent store makes the assembly log a warning and degrade quietly: a nil
 // DERControlLifecycles or FlowReservationResponseLifecycles makes an answered
-// flow reservation cancel answer 500, a nil CommitmentLedger refuses every
-// grant check, and a nil EndDeviceManagers is refused on every read of it.
+// flow reservation cancel answer 500, a nil FlowReservationAnswers leaves
+// answer records behind, and a nil EndDeviceManagers is refused on every read
+// of it. The CommitmentLedger is the one store left nil on purpose (grants fail
+// closed), so it is asserted nil; the assembly logs no warning for it.
 // Not parallel: it captures the process log.
 func TestNewEmbedBuildsRouterWithoutAbsentStoreWarnings(t *testing.T) {
-	var buf bytes.Buffer
-	log.SetOutput(&buf)
+	buf := &syncBuffer{}
+	log.SetOutput(buf)
 	t.Cleanup(func() { log.SetOutput(os.Stderr) })
 
 	e, err := New(context.Background(), Config{
@@ -79,12 +84,15 @@ func TestNewEmbedBuildsRouterWithoutAbsentStoreWarnings(t *testing.T) {
 		{"EndDeviceManagers", st.EndDeviceManagers != nil},
 		{"DERControlLifecycles", st.DERControlLifecycles != nil},
 		{"FlowReservationResponseLifecycles", st.FlowReservationResponseLifecycles != nil},
-		{"CommitmentLedger", st.CommitmentLedger != nil},
+		{"FlowReservationAnswers", st.FlowReservationAnswers != nil},
 	}
 	for _, f := range fields {
 		if !f.set {
 			t.Errorf("Stores.%s is nil", f.name)
 		}
+	}
+	if st.CommitmentLedger != nil {
+		t.Error("Stores.CommitmentLedger is wired: a deadline fallback would grant reservations unchecked")
 	}
 	for _, line := range strings.Split(buf.String(), "\n") {
 		if strings.Contains(line, "is not wired") || strings.Contains(line, "store is absent") {
