@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"math"
 	"slices"
 	"strings"
 	"time"
@@ -597,15 +598,25 @@ func prepareControl(ctx context.Context, stores *assembly.Stores, reg *registry.
 	// absent"; a pointer to 0 still reaches the wire as
 	// <randomizeDuration>0</randomizeDuration>, which states the policy
 	// instead of relying on the client to apply the schema's own default.
-	// ApplyControlDelta refuses a policy.Control.RandomizeDuration outside
-	// the OneHourRangeType bound at the top of this function, so this
-	// narrowing never wraps, regardless of which entry point the caller
-	// came through.
-	randomizeDuration := sep2.OneHourRange(policy.Control.RandomizeDuration)
+	randomizeDuration, err := narrowRandomizeDuration(policy.Control.RandomizeDuration)
+	if err != nil {
+		return preparedControl{}, 0, nil, err
+	}
 	control.RandomizeDuration = &randomizeDuration
 	control.DERControlBase = &base
 
 	return preparedControl{edevID: edevID, scope: scope, id: controlID, control: control, issuedAt: wallUnix}, ControlIssued, stored, nil
+}
+
+// narrowRandomizeDuration converts a policy value to the wire type. It
+// refuses rather than clamps, and checks at the conversion itself so a caller
+// that skips prepareControl's own check cannot wrap into an int16.
+func narrowRandomizeDuration(v int32) (sep2.OneHourRange, error) {
+	if v < math.MinInt16 || v > math.MaxInt16 || !sep2config.RandomizeDurationInRange(v) {
+		return 0, fmt.Errorf("%w: policy.Control.RandomizeDuration %d, bound is -%d to %d seconds",
+			ErrDERControlRandomizeDurationOutOfRange, v, sep2config.MaxRandomizeSeconds, sep2config.MaxRandomizeSeconds)
+	}
+	return sep2.OneHourRange(v), nil
 }
 
 // commitControl writes a prepared control and marks the priors it supersedes.
