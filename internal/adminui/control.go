@@ -318,7 +318,7 @@ func (s *Server) handleControlSend(w http.ResponseWriter, r *http.Request) {
 		}
 		code, msg := controlFailure(err)
 		if code == http.StatusInternalServerError {
-			log.Printf("adminui: watts control for %s refused: %v", req.MRID, err)
+			log.Printf("adminui: watts control for %s refused: %v", logEsc(req.MRID), logEsc(err))
 		}
 		if code == http.StatusTooManyRequests {
 			w.Header().Set("Retry-After", "1")
@@ -331,11 +331,11 @@ func (s *Server) handleControlSend(w http.ResponseWriter, r *http.Request) {
 	// The route takes no credential, so this line is the only record of who
 	// sent the control.
 	log.Printf("adminui: watts control accepted from %s: device=%s watts=%d duration=%ds id=%s",
-		remoteFrom(r.Context()), req.MRID, watts, seconds, id)
+		logEsc(remoteFrom(r.Context())), logEsc(req.MRID), watts, seconds, logEsc(id))
 
 	st, serr := s.controlStatus(r.Context(), *rec, nil)
 	if serr != nil {
-		log.Printf("adminui: watts control %s status: %v", id, serr)
+		log.Printf("adminui: watts control %s status: %v", logEsc(id), logEsc(serr))
 		st = controlStatusResponse{ID: id, MRID: req.MRID, Watts: watts, DurationSeconds: seconds,
 			StartedAt: send.Start, EndsAt: send.End, Now: s.now().Unix(), Stop: watts == 0, ControlState: "unknown",
 			ResponseStatuses: []int{}, Reports: []outputPointResponse{}, Verdict: verdictWaiting, Warning: warning}
@@ -363,18 +363,18 @@ func (s *Server) issueControl(ctx context.Context, mrid string, watts int64, sec
 	case send.ControlID == "":
 		return nil, "", err
 	case errors.Is(err, sep2embed.ErrControlFollowOnNotWritten):
-		log.Printf("adminui: watts control for %s issued without its 0 W follow-on: %v", mrid, err)
+		log.Printf("adminui: watts control for %s issued without its 0 W follow-on: %v", logEsc(mrid), logEsc(err))
 		warning = controlNoStopWarning
 	default:
 		// Both controls are in service; only the cancel of an older
 		// scheduled control failed.
-		log.Printf("adminui: watts control for %s issued with a cleanup failure: %v", mrid, err)
+		log.Printf("adminui: watts control for %s issued with a cleanup failure: %v", logEsc(mrid), logEsc(err))
 		warning = controlCleanupWarning
 	}
 
 	id, err := newControlID()
 	if err != nil {
-		log.Printf("adminui: watts control id: %v", err)
+		log.Printf("adminui: watts control id: %v", logEsc(err))
 		return nil, warning, errNoStatusID
 	}
 	rec := &controlRecord{
@@ -383,7 +383,7 @@ func (s *Server) issueControl(ctx context.Context, mrid string, watts int64, sec
 	}
 	// A failure here only delays learning the mRID to the first status read.
 	if snap, ok, err := s.control.ControlSnapshot(ctx, mrid, send.ControlID); err != nil {
-		log.Printf("adminui: watts control for %s: control snapshot: %v", mrid, err)
+		log.Printf("adminui: watts control for %s: control snapshot: %v", logEsc(mrid), logEsc(err))
 	} else if ok {
 		rec.controlMRID = snap.MRID
 	}
@@ -482,7 +482,7 @@ func (s *Server) handleControlStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	st, err := s.controlStatus(r.Context(), rec, watch)
 	if err != nil {
-		log.Printf("adminui: watts control %s status: %v", rec.id, err)
+		log.Printf("adminui: watts control %s status: %v", logEsc(rec.id), logEsc(err))
 		writeJSON(w, http.StatusInternalServerError, errorResponse{"control status unavailable"})
 		return
 	}
@@ -814,7 +814,7 @@ func (s *Server) handleControlAll(w http.ResponseWriter, r *http.Request) {
 		case err != nil:
 			code, msg := controlFailure(err)
 			if code == http.StatusInternalServerError {
-				log.Printf("adminui: watts control for %s refused: %v", d.MRID, err)
+				log.Printf("adminui: watts control for %s refused: %v", logEsc(d.MRID), logEsc(err))
 			}
 			res.Error = msg
 		default:
@@ -836,6 +836,6 @@ func (s *Server) handleControlAll(w http.ResponseWriter, r *http.Request) {
 	// The route takes no credential, so this line is the only record of who
 	// sent the controls.
 	log.Printf("adminui: watts control accepted from %s: device=all devices=%d ok=%d watts=%d duration=%ds ids=%s",
-		remoteFrom(r.Context()), out.Total, out.Succeeded, watts, seconds, ids.String())
+		logEsc(remoteFrom(r.Context())), out.Total, out.Succeeded, watts, seconds, logEsc(ids.String()))
 	writeJSON(w, http.StatusOK, out)
 }
