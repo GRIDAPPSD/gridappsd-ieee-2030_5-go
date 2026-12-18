@@ -268,7 +268,7 @@ func TestEveryRouteAnswers401WithoutACredential(t *testing.T) {
 		t.Fatalf("only %d routes: %q", len(routes), routes)
 	}
 	login := map[string]bool{"GET /login": true, "POST /auth/login": true}
-	fill := strings.NewReplacer("{id}", "x", "{action}", "x", "{lfdi}", "x", "{edevId}", "x", "{frqId}", "x", "{$}", "")
+	fill := strings.NewReplacer("{id}", "x", "{action}", "x", "{lfdi}", "x", "{edevId}", "x", "{frqId}", "x", "{collection}", "x", "{$}", "")
 	checked := 0
 	for _, p := range routes {
 		method, path, ok := strings.Cut(p, " ")
@@ -291,6 +291,11 @@ func TestEveryRouteAnswers401WithoutACredential(t *testing.T) {
 		if rec.Code != http.StatusUnauthorized {
 			t.Errorf("%s %s with no credential: %d, want 401", method, path, rec.Code)
 		}
+	}
+	// The plane is read-only, so server-go mounts no POST /api/devices; the
+	// credential gate must still answer 401 before routing is consulted.
+	if rec := boundedRequest(t, s.Handler(), http.MethodPost, "/api/devices"); rec.Code != http.StatusUnauthorized {
+		t.Errorf("POST /api/devices with no credential: %d, want 401", rec.Code)
 	}
 	t.Logf("%d routes answered 401, %d login routes checked for no session", checked, len(login))
 }
