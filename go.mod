@@ -26,7 +26,7 @@ require (
 
 require (
 	github.com/GRIDAPPSD/ieee-2030_5-core-go v0.33.0
-	github.com/GRIDAPPSD/ieee-2030_5-server-go v0.22.1-0.20261218210046-4b0f49246fac
+	github.com/GRIDAPPSD/ieee-2030_5-server-go v0.22.1
 	golang.org/x/crypto v0.57.0 // indirect
 	golang.org/x/sys v0.48.0 // indirect
 )
