@@ -209,7 +209,7 @@ type config struct {
 	// switch on at start-up, from -admin-ui-bus-publish-at-start (env
 	// SEP2_ADMIN_UI_BUS_PUBLISH_AT_START). Default false: a restart must
 	// not silently re-arm writes to the simulation, so an operator turns
-	// publishing on again from the UI unless this opts in.
+	// operator sends on again from the UI unless this opts in.
 	SEP2AdminUIBusPublishAtStart bool
 
 	// AdminPlane holds the server's SEP2_EDITION, SEP2_PEN,

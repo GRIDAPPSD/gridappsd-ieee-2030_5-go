@@ -933,7 +933,7 @@ func busConfig(cfg config) gridappsd.Config {
 	}
 }
 
-// senderFlipWait bounds how long switching publishing off waits for sends in
+// senderFlipWait bounds how long switching operator sends off waits for sends in
 // flight. It sits under the admin plane's 5 s action timeout, so the off
 // answer, with its count of sends still in flight, reaches the operator.
 const senderFlipWait = 4 * time.Second

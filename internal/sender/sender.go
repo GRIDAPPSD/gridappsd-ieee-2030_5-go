@@ -1,5 +1,5 @@
 // Package sender publishes control messages to the bridge's application input
-// topic on behalf of the admin UI. Publishing is gated by a runtime switch that
+// topic on behalf of the admin UI. Operator sends are gated by a runtime switch that
 // is off after every start unless the operator opted in, and every flip and
 // every send leaves an audit line and a row in a bounded recent-sends list.
 //

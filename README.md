@@ -90,7 +90,8 @@ The admin UI is served directly over HTTP at `http://localhost:18444/ui` and sho
 status, DERs, and telemetry. Its Bus monitor tab watches any `/topic/` on the
 broker live, each topic on its own connection under the bridge's credential.
 Its Bus sender tab publishes DER controls to the bridge's application input
-topic, behind the switch on the Bus publishing tab, which is off after
+topic, behind the switch on the Bus publishing tab. The switch gates
+operator sends only, telemetry publishing is separate, and it is off after
 every start.
 
 Only one bridge may run against a broker at a time. If the binary bridge is
