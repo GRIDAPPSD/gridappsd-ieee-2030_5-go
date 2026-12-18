@@ -71,7 +71,7 @@ type fieldError struct{ field string }
 func (e *fieldError) Error() string { return formInvalid }
 
 // formRefusal is the error a route's run returns for a refusal whose reason
-// the operator should read, such as "publishing is off".
+// the operator should read, such as "operator sends are off".
 type formRefusal struct{ reason string }
 
 func (e *formRefusal) Error() string { return "adminui: form refused: " + e.reason }

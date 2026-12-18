@@ -120,8 +120,8 @@ func TestSendWhileOffIsRefusedAndNothingIsPublished(t *testing.T) {
 		t.Errorf("%d rows in the recent list, want refusals kept apart from it", n)
 	}
 	for _, e := range refusals {
-		if e.Outcome != OutcomeRefused || e.Reason != "publishing is off" || e.Remote != "ra" {
-			t.Errorf("row = %+v, want refused with reason %q from ra", e, "publishing is off")
+		if e.Outcome != OutcomeRefused || e.Reason != "operator sends are off" || e.Remote != "ra" {
+			t.Errorf("row = %+v, want refused with reason %q from ra", e, "operator sends are off")
 		}
 	}
 }

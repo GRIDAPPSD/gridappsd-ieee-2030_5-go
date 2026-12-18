@@ -165,7 +165,7 @@ func TestSenderPagesDataCarriesTheDevicesLimitsAndSwitch(t *testing.T) {
 	for _, sec := range d.Sections {
 		headings = append(headings, sec.Heading)
 	}
-	if !slices.Equal(headings, []string{"Publishing switch", "Recent sends", "Refusals"}) {
+	if !slices.Equal(headings, []string{"Operator send switch", "Recent sends", "Refusals"}) {
 		t.Errorf("sections = %q", headings)
 	}
 	if strings.Contains(string(body), "null") {
@@ -179,7 +179,7 @@ func TestSenderPagesDataCarriesTheDevicesLimitsAndSwitch(t *testing.T) {
 		Sections []wireSection `json:"sections"`
 	}
 	decodeJSON(t, sw, &w)
-	if w.Title != "Bus publishing" || w.On || len(w.Sections) != 1 || w.Sections[0].Heading != "Publishing switch" || strings.Contains(string(sw), "null") {
+	if w.Title != "Bus publishing" || w.On || len(w.Sections) != 1 || w.Sections[0].Heading != "Operator send switch" || strings.Contains(string(sw), "null") {
 		t.Errorf("switch data = %s, want the switch section alone, off, with no null", sw)
 	}
 	snd.SetPublishing(true, "x")
@@ -496,10 +496,10 @@ func TestSenderRawAndRefusalsReachTheOperator(t *testing.T) {
 	rawField, _ := json.Marshal(map[string]string{"json": raw})
 
 	code, out := postAction(t, s.Handler(), "raw", string(rawField))
-	if code != http.StatusUnprocessableEntity || out["error"] != "publishing is off" {
-		t.Errorf("raw while off: %d %v, want 422 publishing is off", code, out)
+	if code != http.StatusUnprocessableEntity || out["error"] != "operator sends are off" {
+		t.Errorf("raw while off: %d %v, want 422 operator sends are off", code, out)
 	}
-	if code, out := postPanelAction(t, s.Handler(), switchPanelID, "publishing", `{"on":true}`); code != http.StatusOK || out["message"] != "Publishing is ON." {
+	if code, out := postPanelAction(t, s.Handler(), switchPanelID, "publishing", `{"on":true}`); code != http.StatusOK || out["message"] != "Operator sends are ON." {
 		t.Fatalf("switch on: %d %v", code, out)
 	}
 	if code, out := postAction(t, s.Handler(), "raw", string(rawField)); code != http.StatusOK {
@@ -520,7 +520,7 @@ func TestSenderRawAndRefusalsReachTheOperator(t *testing.T) {
 		t.Errorf("a refused body was published")
 	}
 	refusals := snd.Refusals()
-	if len(refusals) != 2 || refusals[1].Reason != "publishing is off" || refusals[0].Remote != "127.0.0.1:40000" {
+	if len(refusals) != 2 || refusals[1].Reason != "operator sends are off" || refusals[0].Remote != "127.0.0.1:40000" {
 		t.Errorf("refusals = %+v", refusals)
 	}
 }
@@ -532,8 +532,8 @@ func TestSenderViewShowsTheTrueSwitchAndRows(t *testing.T) {
 	snd := newTestSender(t, &recordingBus{}, false)
 	s := senderServer(t, snd)
 
-	sw := entries(t, section(t, getPanel(t, s, panelSender), "Publishing switch"))
-	assertBadge(t, "switch at start", sw["Publishing"], "neutral", "OFF")
+	sw := entries(t, section(t, getPanel(t, s, panelSender), "Operator send switch"))
+	assertBadge(t, "switch at start", sw["Operator sends"], "neutral", "OFF")
 	if sw["Changed from"].Text != "start" {
 		t.Errorf("changed from = %+v, want start", sw["Changed from"])
 	}
@@ -543,9 +543,9 @@ func TestSenderViewShowsTheTrueSwitchAndRows(t *testing.T) {
 	postAction(t, s.Handler(), "connect", `{"device":"_nope","connect":true}`) // not a choice: refused before the sender
 
 	d := getPanel(t, s, panelSender)
-	sw = entries(t, section(t, d, "Publishing switch"))
+	sw = entries(t, section(t, d, "Operator send switch"))
 	st := snd.Publishing()
-	assertBadge(t, "switch after flip", sw["Publishing"], "warn", "ON")
+	assertBadge(t, "switch after flip", sw["Operator sends"], "warn", "ON")
 	if sw["Changed from"].Text != "127.0.0.1:40000" || sw["Changed from"].Text != st.ChangedBy ||
 		sw["Last changed"].DateTime == "" || !strings.HasPrefix(sw["Last changed"].Text, st.ChangedAt.Format("2006-01-02T15:04:05")) {
 		t.Errorf("switch = %+v, sender state %+v", sw, st)
@@ -589,10 +589,10 @@ func TestSenderOffFlipShowsSendsStillInFlight(t *testing.T) {
 	close(bus.hold)
 	<-done
 	msg, _ := out["message"].(string)
-	if code != http.StatusOK || !strings.Contains(msg, "Publishing is OFF. 1 send(s) were still in flight") || !strings.Contains(msg, stillDeliverable) {
+	if code != http.StatusOK || !strings.Contains(msg, "Operator sends are OFF. 1 send(s) were still in flight") || !strings.Contains(msg, stillDeliverable) {
 		t.Errorf("off answer = %d %q", code, msg)
 	}
-	sw := entries(t, section(t, getPanel(t, s, panelSender), "Publishing switch"))
+	sw := entries(t, section(t, getPanel(t, s, panelSender), "Operator send switch"))
 	assertBadge(t, "still in flight", sw["Still in flight at the off flip"], "warn", "1 send(s); they may still be delivered")
 }
 
@@ -675,7 +675,7 @@ func TestSwitchTurnsOffWhileAPanelSendIsBlocked(t *testing.T) {
 	<-sendDone
 
 	msg, _ := out["message"].(string)
-	if code != http.StatusOK || !strings.Contains(msg, "Publishing is OFF. 1 send(s) were still in flight") {
+	if code != http.StatusOK || !strings.Contains(msg, "Operator sends are OFF. 1 send(s) were still in flight") {
 		t.Fatalf("off flip during a held send: %d %v, want 200 reporting the held send", code, out)
 	}
 	if snd.Publishing().On {
@@ -807,7 +807,7 @@ func TestSwitchFlipIsRateLimited(t *testing.T) {
 
 	now = now.Add(flipRefillEvery)
 	code, out := postPanelAction(t, s.Handler(), switchPanelID, "publishing", `{"on":false}`)
-	if code != http.StatusOK || !strings.HasPrefix(out["message"].(string), "Publishing is OFF.") {
+	if code != http.StatusOK || !strings.HasPrefix(out["message"].(string), "Operator sends are OFF.") {
 		t.Errorf("flip after a refill interval = %d %v, want 200 off", code, out)
 	}
 	if snd.Publishing().On || snd.Publishing().ChangedBy != "127.0.0.1:40000" {

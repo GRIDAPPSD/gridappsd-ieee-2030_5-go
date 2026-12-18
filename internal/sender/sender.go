@@ -72,7 +72,7 @@ var unknownReason = fmt.Sprintf("no control path record after %s: the frame may 
 
 var (
 	// ErrPublishingOff is returned for every send while the switch is off.
-	ErrPublishingOff = errors.New("publishing is off")
+	ErrPublishingOff = errors.New("operator sends are off")
 	// ErrRateLimited is returned when the send limit is spent.
 	ErrRateLimited = errors.New("send rate limit exceeded")
 	// ErrPublishFailed wraps an error from the bus itself, including a send

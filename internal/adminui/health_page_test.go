@@ -180,7 +180,7 @@ func TestHealthPageRendersEveryField(t *testing.T) {
 		"Certificate derived identities": "2",
 		"Uptime (seconds)":               "42",
 		"Server of record":               "Server of record dashboard",
-		"Publishing":                     "ON",
+		"Operator sends":                 "ON",
 		"Last changed":                   "2026-07-18T12:30:00.000Z",
 		"Changed from":                   "127.0.0.1:40000",
 	}
@@ -220,7 +220,7 @@ func TestHealthPageShowsAbsentAndFailedStates(t *testing.T) {
 	if got := run.Bare.Rows["STOMP connection"]; got != "disconnected" {
 		t.Errorf("STOMP connection = %q, want disconnected", got)
 	}
-	for _, k := range []string{"Publishing", "Last changed", "Changed from"} {
+	for _, k := range []string{"Operator sends", "Last changed", "Changed from"} {
 		if _, ok := run.Bare.Rows[k]; ok {
 			t.Errorf("%s shown with no sender", k)
 		}

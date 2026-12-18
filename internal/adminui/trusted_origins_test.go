@@ -44,8 +44,8 @@ func TestTrustedOriginsReachTheEmbeddedPlane(t *testing.T) {
 				}
 				return
 			}
-			if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Publishing is ON.") {
-				t.Fatalf("cross-site POST from a trusted origin = %d %s, want 200 Publishing is ON.", rec.Code, rec.Body.String())
+			if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Operator sends are ON.") {
+				t.Fatalf("cross-site POST from a trusted origin = %d %s, want 200 Operator sends are ON.", rec.Code, rec.Body.String())
 			}
 		})
 	}

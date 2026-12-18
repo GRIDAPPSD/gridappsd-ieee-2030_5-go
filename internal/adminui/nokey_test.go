@@ -49,12 +49,12 @@ func TestNoKeyAdmitsRequestsWithoutACredential(t *testing.T) {
 		}
 	}
 	rec := postNoAuth(on.Handler(), panelSender, "raw", `{"json":"{}"}`, nil)
-	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "publishing is off") {
-		t.Errorf("no-key on: POST raw = %d %s, want 422 publishing is off", rec.Code, rec.Body.String())
+	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "operator sends are off") {
+		t.Errorf("no-key on: POST raw = %d %s, want 422 operator sends are off", rec.Code, rec.Body.String())
 	}
 	rec = postNoAuth(on.Handler(), switchPanelID, "publishing", `{"on":true}`, nil)
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Publishing is ON.") {
-		t.Errorf("no-key on: POST publishing = %d %s, want 200 Publishing is ON.", rec.Code, rec.Body.String())
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Operator sends are ON.") {
+		t.Errorf("no-key on: POST publishing = %d %s, want 200 Operator sends are ON.", rec.Code, rec.Body.String())
 	}
 }
 
@@ -196,7 +196,7 @@ func TestNoKeyWarnsOnceAfterBind(t *testing.T) {
 		"WITHOUT A KEY (SEP2_ADMIN_UI_INSECURE_NO_KEY=true)",
 		"all interfaces",
 		"localhost, 127.0.0.1, ::1, 10.213.168.2",
-		"anyone who can reach this address can read every panel and, when publishing is switched on, send control messages",
+		"anyone who can reach this address can read every panel and, when operator sends are switched on, send control messages",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("warning lacks %q:\n%s", want, out)

@@ -54,7 +54,7 @@
     const p = d.publishing;
     if (p) {
       rows.push(
-        ["Publishing", el("span", p.on ? "ON" : "OFF", p.on ? "warn" : "muted")],
+        ["Operator sends", el("span", p.on ? "ON" : "OFF", p.on ? "warn" : "muted")],
         ["Last changed", el("span", p.changedAt || "-")],
         ["Changed from", el("span", p.changedBy || "-")],
       );
