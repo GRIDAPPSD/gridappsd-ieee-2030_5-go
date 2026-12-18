@@ -1,5 +1,5 @@
 // Package sender publishes control messages to the bridge's application input
-// topic on behalf of the admin UI. Publishing is gated by a runtime switch that
+// topic on behalf of the admin UI. Operator sends are gated by a runtime switch that
 // is off after every start unless the operator opted in, and every flip and
 // every send leaves an audit line and a row in a bounded recent-sends list.
 //
@@ -72,7 +72,7 @@ var unknownReason = fmt.Sprintf("no control path record after %s: the frame may 
 
 var (
 	// ErrPublishingOff is returned for every send while the switch is off.
-	ErrPublishingOff = errors.New("publishing is off")
+	ErrPublishingOff = errors.New("operator sends are off")
 	// ErrRateLimited is returned when the send limit is spent.
 	ErrRateLimited = errors.New("send rate limit exceeded")
 	// ErrPublishFailed wraps an error from the bus itself, including a send

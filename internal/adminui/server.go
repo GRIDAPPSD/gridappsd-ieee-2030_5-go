@@ -436,7 +436,7 @@ func (s *Server) noKeyWarning() string {
 			addr = "all interfaces (" + addr + ")"
 		}
 	}
-	return fmt.Sprintf("adminui: WARNING admin UI running WITHOUT A KEY (SEP2_ADMIN_UI_INSECURE_NO_KEY=true) on %s; accepted Host values: %s; anyone who can reach this address can read every panel and, when publishing is switched on, send control messages",
+	return fmt.Sprintf("adminui: WARNING admin UI running WITHOUT A KEY (SEP2_ADMIN_UI_INSECURE_NO_KEY=true) on %s; accepted Host values: %s; anyone who can reach this address can read every panel and, when operator sends are switched on, send control messages",
 		addr, strings.Join(s.allowedHosts(), ", "))
 }
 

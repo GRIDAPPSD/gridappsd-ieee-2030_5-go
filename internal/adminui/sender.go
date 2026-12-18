@@ -156,9 +156,9 @@ func (p *senderPanel) flip(ctx context.Context, remote string, v formValues) (st
 	}
 	st := p.s.SetPublishing(v.boolean("on"), remote)
 	if st.On {
-		return "Publishing is ON.", nil
+		return "Operator sends are ON.", nil
 	}
-	return fmt.Sprintf("Publishing is OFF. %d send(s) were still in flight when the wait ended. %s",
+	return fmt.Sprintf("Operator sends are OFF. %d send(s) were still in flight when the wait ended. %s",
 		st.StillInFlight, stillDeliverable), nil
 }
 
@@ -204,7 +204,7 @@ func (p *senderPanel) switchSection() pageSection {
 		state = pBadge(badgeWarn, "ON")
 	}
 	entries := []pageEntry{
-		{Key: "Publishing", Value: state},
+		{Key: "Operator sends", Value: state},
 		{Key: "Last changed", Value: pTime(st.ChangedAt)},
 		{Key: "Changed from", Value: pText(st.ChangedBy)},
 	}
@@ -212,9 +212,9 @@ func (p *senderPanel) switchSection() pageSection {
 		entries = append(entries, pageEntry{Key: "Still in flight at the off flip",
 			Value: pBadge(badgeWarn, fmt.Sprintf("%d send(s); they may still be delivered", st.StillInFlight))})
 	}
-	sec := listSection("Publishing switch", "", pageGroup{Entries: entries})
+	sec := listSection("Operator send switch", "", pageGroup{Entries: entries})
 	sec.Prose = []string{
-		"Publishing is off after every start unless SEP2_ADMIN_UI_BUS_PUBLISH_AT_START is true. While it is off every send is refused. The switch is on the Bus publishing tab.",
+		"This switch gates operator sends from the Bus sender page only. Telemetry publishing of DER status is separate and continues whichever way it is set. Operator sends are off after every start unless SEP2_ADMIN_UI_BUS_PUBLISH_AT_START is true. While they are off every send is refused. The switch is on the Bus publishing tab.",
 		"Switching off refuses new sends at once and waits a few seconds for sends in flight. " + stillDeliverable,
 	}
 	return sec

@@ -146,14 +146,14 @@ func TestSwitchPageShowsTheStateAndSendsTheOpposite(t *testing.T) {
 	})
 
 	o := runs["off"]
-	if o.Title != "Bus publishing" || !strings.HasPrefix(o.Status, "updated ") || o.Toggle.Text != "Turn publishing on" {
+	if o.Title != "Bus publishing" || !strings.HasPrefix(o.Status, "updated ") || o.Toggle.Text != "Turn operator sends on" {
 		t.Errorf("off page: title %q, status %q, button %q", o.Title, o.Status, o.Toggle.Text)
 	}
-	if len(o.Sections) != 1 || o.Sections[0].Heading != "Publishing switch" || len(o.Sections[0].Prose) != 2 {
+	if len(o.Sections) != 1 || o.Sections[0].Heading != "Operator send switch" || len(o.Sections[0].Prose) != 2 {
 		t.Fatalf("sections = %+v, want the switch section with its two sentences", o.Sections)
 	}
 	e := o.Sections[0].Groups[0].Entries
-	if e[0].Key != "Publishing" || e[0].Value.Text != "OFF" || e[0].Value.Class != "badge badge-neutral" || e[2].Key != "Changed from" || e[2].Value.Text != "start" {
+	if e[0].Key != "Operator sends" || e[0].Value.Text != "OFF" || e[0].Value.Class != "badge badge-neutral" || e[2].Key != "Changed from" || e[2].Value.Text != "start" {
 		t.Errorf("switch entries = %+v", e)
 	}
 	if len(o.Posts) != 1 || o.Posts[0].URL != "publishing" || o.Posts[0].ContentType != "application/json" || o.Prevented != 1 {
@@ -170,7 +170,7 @@ func TestSwitchPageShowsTheStateAndSendsTheOpposite(t *testing.T) {
 	}
 
 	n := runs["on"]
-	if n.Toggle.Text != "Turn publishing off" || len(n.Posts) != 1 || !jsonEqual(postBody(t, n.Posts[0].Body), map[string]any{"on": false}) {
+	if n.Toggle.Text != "Turn operator sends off" || len(n.Posts) != 1 || !jsonEqual(postBody(t, n.Posts[0].Body), map[string]any{"on": false}) {
 		t.Errorf("on page: button %q, posts %+v; want an off post", n.Toggle.Text, n.Posts)
 	}
 	if runs["idle"].Toggle.Disabled || len(runs["idle"].Posts) != 0 {
@@ -193,7 +193,7 @@ func TestSwitchPageTellsAnAnswerFromARefusalAndALostAnswer(t *testing.T) {
 	off, _, _ := senderPageBodies(t)
 	lib, src := senderPageFile(t, "sections.js"), senderPageFile(t, "switch.js")
 	runs := runSenderPage(t, lib, src, map[string]senderScenario{
-		"refused":  {Body: off, Post: &senderPost{Status: 422, Body: json.RawMessage(`{"error":"publishing is off"}`)}, Steps: []string{"submit:switch"}},
+		"refused":  {Body: off, Post: &senderPost{Status: 422, Body: json.RawMessage(`{"error":"operator sends are off"}`)}, Steps: []string{"submit:switch"}},
 		"invalid":  {Body: off, Post: &senderPost{Status: 400, Body: json.RawMessage(`{"error":"invalid action values","field":"on"}`)}, Steps: []string{"submit:switch"}},
 		"failed":   {Body: off, Post: &senderPost{Status: 500, Body: json.RawMessage(`{"error":"action failed"}`)}, Steps: []string{"submit:switch"}},
 		"proxy":    {Body: off, Post: &senderPost{Status: 502, NotJSON: true}, Steps: []string{"submit:switch"}},
@@ -202,7 +202,7 @@ func TestSwitchPageTellsAnAnswerFromARefusalAndALostAnswer(t *testing.T) {
 		"released": {Body: off, HoldPost: true, Steps: []string{"submit:switch", "release"}},
 	})
 	for name, want := range map[string]string{
-		"refused": "publishing is off",
+		"refused": "operator sends are off",
 		"invalid": "invalid action values (on)",
 		"failed":  "action failed",
 		"proxy":   "HTTP 502",
@@ -376,7 +376,7 @@ func TestSenderPageShowsTheSwitchAndTheTablesFromTheData(t *testing.T) {
 	lib, src := senderPageFile(t, "sections.js"), senderPageFile(t, "sender.js")
 	r := runSenderPage(t, lib, src, map[string]senderScenario{"page": {Body: rawPageData(t, s, panelSender)}})["page"]
 
-	if len(r.Sections) != 3 || r.Sections[0].Heading != "Publishing switch" || r.Sections[1].Heading != "Recent sends" || r.Sections[2].Heading != "Refusals" {
+	if len(r.Sections) != 3 || r.Sections[0].Heading != "Operator send switch" || r.Sections[1].Heading != "Recent sends" || r.Sections[2].Heading != "Refusals" {
 		t.Fatalf("sections = %+v", r.Sections)
 	}
 	if !slices.Equal(r.Sections[1].Columns, []string{"Time", "Kind", "From", "difference_mrid", "Changes", "Outcome", "Reason"}) || len(r.Sections[1].Rows) != 1 {

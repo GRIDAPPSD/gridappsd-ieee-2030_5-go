@@ -24,7 +24,7 @@
   function syncToggle() {
     const b = $("toggle");
     b.disabled = busy || on === null;
-    b.textContent = on ? "Turn publishing off" : "Turn publishing on";
+    b.textContent = on ? "Turn operator sends off" : "Turn operator sends on";
   }
 
   function render(d) {

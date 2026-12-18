@@ -104,7 +104,7 @@ bridge at start-up with an error naming the rule.
 `SEP2_ADMIN_UI_INSECURE_NO_KEY=true` is the explicit opt-in to run the UI
 with no key for the operator: leave `SEP2_ADMIN_UI_KEY` blank, and the bridge
 holds a random key of its own and authenticates every request with it, so the
-UI opens with no login. With it on, anyone who can reach the admin address can read every panel and, when publishing is switched on, send control messages; the publishing switch is reachable too, so the switch protects against accident, not against a person. The Host allowlist and the
+UI opens with no login. With it on, anyone who can reach the admin address can read every panel and, when operator sends are switched on, send control messages; the operator send switch is reachable too, so the switch protects against accident, not against a person. The Host allowlist and the
 cross-origin refusal stay on, so a web page the operator visits cannot drive
 it. Setting this together with a key stops the bridge at start-up. The bridge
 logs a warning when the listener binds, before it serves, and drops the per-request
@@ -135,7 +135,7 @@ The SoC and readings page is at `/apps/soc/` on the admin address (`/apps/soc` r
 | `SEP2_ADMIN_UI_ALLOWED_HOSTS` | (none) | (empty) | Comma-separated extra accepted `Host` header values, in addition to the built-in `localhost`, `127.0.0.1`, and `::1`. |
 | `SEP2_ADMIN_TRUSTED_ORIGINS` | (none) | (empty) | Comma-separated origins (`scheme://host[:port]`) whose cross-site browser requests the admin plane accepts, for a console served from another origin. Empty trusts nothing. `*` turns the admin cross-origin check off for every origin and logs a WARN at start-up; avoid it outside a test harness. A malformed value stops the bridge from starting, with an error naming this variable. |
 | `SEP2_ADMIN_UI_SOR_LINK` | `-admin-ui-sor-link` | (empty) | Optional server-of-record dashboard URL, returned read-only from `/api/health`. Not a credential. |
-| `SEP2_ADMIN_UI_BUS_PUBLISH_AT_START` | `-admin-ui-bus-publish-at-start` | `false` | Whether the admin UI sender's publish switch is on at start-up. Off by default, so a restart never re-arms writes to the simulation; the switch is in memory only and returns to this value at every start. While it is off every send is refused. |
+| `SEP2_ADMIN_UI_BUS_PUBLISH_AT_START` | `-admin-ui-bus-publish-at-start` | `false` | Whether the admin UI sender's publish switch is on at start-up. Off by default, so a restart never re-arms writes to the simulation; the switch is in memory only and returns to this value at every start. While it is off every operator send is refused; telemetry publishing is not affected. |
 | `SEP2_ADMIN_UI_READ_HEADER_TIMEOUT` | `-admin-ui-read-header-timeout` | `5s` | A Go duration such as `15s` or `1m`. Admin listener: time to read a request's headers. Allowed range: 1s-1h. |
 | `SEP2_ADMIN_UI_READ_TIMEOUT` | `-admin-ui-read-timeout` | `10s` | A Go duration such as `15s` or `1m`. Admin listener: time to read a whole request. Allowed range: 1s-1h. |
 | `SEP2_ADMIN_UI_WRITE_TIMEOUT` | `-admin-ui-write-timeout` | `10s` | A Go duration such as `15s` or `1m`. Admin listener: time to write a response. Allowed range: 1s-1h. |

@@ -141,7 +141,7 @@ admin_key_check() {
   esac
   if [ "$no_key" = true ]; then
     [ -z "$key" ] || die "SEP2_ADMIN_UI_INSECURE_NO_KEY and SEP2_ADMIN_UI_KEY are both set; unset one"
-    echo "docker-bridge: WARNING admin UI will run WITHOUT A KEY (SEP2_ADMIN_UI_INSECURE_NO_KEY=true); anyone who can reach $BRIDGE_ADMIN_BIND_IP:$BRIDGE_ADMIN_PORT can read every panel and, when publishing is switched on, send control messages" >&2
+    echo "docker-bridge: WARNING admin UI will run WITHOUT A KEY (SEP2_ADMIN_UI_INSECURE_NO_KEY=true); anyone who can reach $BRIDGE_ADMIN_BIND_IP:$BRIDGE_ADMIN_PORT can read every panel and, when operator sends are switched on, send control messages" >&2
     return
   fi
   [ "${#key}" -ge 16 ] || die "SEP2_ADMIN_UI_KEY in $env_file is missing or shorter than 16 characters"
